@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>もうどく — Portfolio</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #fafafa; --ink: #1c2430; --muted: #5b6a7a;
+    --sel: #4d9fff; --guide: #ff2fb3;
+    --grad1: #00b4db; --grad2: #8e2de2;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+    overflow-x: hidden;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 0 28px; }
+  section { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 80px 0; position: relative; }
+  footer { text-align: center; color: var(--muted); font-size: 12.5px; padding: 48px 0 72px; }
+
+  [data-build] { opacity: 0; }
+  [data-build].built { opacity: 1; transition: opacity .18s; }
+
+  .sec-label { color: var(--grad2); font-size: 12px; letter-spacing: .35em; text-transform: uppercase; margin-bottom: 10px; font-weight: bold; }
+  h1 { font-size: clamp(52px, 11vw, 96px); line-height: 1.08; }
+  h1 .grad {
+    background: linear-gradient(90deg, var(--grad1), var(--grad2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  h2 { font-size: clamp(32px, 6vw, 46px); margin-bottom: 14px; }
+  .lead { color: var(--muted); line-height: 1.95; font-size: 15.5px; max-width: 620px; }
+  .hero-sub { color: var(--muted); font-size: clamp(15px, 2.6vw, 19px); line-height: 1.85; margin-top: 22px; }
+  .scroll-hint { margin-top: 56px; color: var(--muted); font-size: 11px; letter-spacing: .35em; }
+  .caret-blink::after { content: "▍"; color: var(--sel); animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .underline-svg { width: min(420px, 80%); height: 26px; margin-top: 10px; display: block; }
+  .underline-svg path {
+    fill: none; stroke: url(#ugrad); stroke-width: 5; stroke-linecap: round;
+    stroke-dasharray: 600; stroke-dashoffset: 600;
+  }
+
+  .hero-img {
+    margin-top: 40px; height: 230px; border-radius: 10px; position: relative; overflow: hidden;
+    background: linear-gradient(120deg, #0f2027, #203a43, #2c5364);
+  }
+  .hero-img::before, .hero-img::after {
+    content: ""; position: absolute; inset: 0;
+    background:
+      linear-gradient(to top right, transparent calc(50% - .5px), rgba(255,255,255,.35) 50%, transparent calc(50% + .5px)),
+      linear-gradient(to bottom right, transparent calc(50% - .5px), rgba(255,255,255,.35) 50%, transparent calc(50% + .5px));
+  }
+  .hero-img .cap { position: absolute; left: 16px; bottom: 12px; color: #fff; font-size: 12px; letter-spacing: .2em; z-index: 1; }
+  .deco-circle {
+    width: 96px; height: 96px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--grad1), var(--grad2));
+    position: absolute; right: 10px; top: 110px; opacity: 0;
+  }
+  .deco-circle.built { opacity: .9; }
+
+  .nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin-top: 34px; }
+  .num { border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 22px 10px; text-align: center; background: #fff; }
+  .num .big { font-size: 38px; font-weight: bold; color: var(--grad2); font-variant-numeric: tabular-nums; }
+  .num .cap { color: var(--muted); font-size: 12px; margin-top: 4px; }
+
+  .skill { margin-bottom: 24px; }
+  .skill .row { display: flex; justify-content: space-between; margin-bottom: 7px; font-size: 14.5px; }
+  .skill .pct { color: var(--grad2); font-weight: bold; font-variant-numeric: tabular-nums; }
+  .skill .track { height: 9px; background: #e8edf3; border-radius: 5px; overflow: hidden; }
+  .skill .fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--grad1), var(--grad2)); border-radius: 5px; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-top: 30px; }
+  .card { border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 24px 22px; background: #fff; }
+  .card .tag { color: var(--grad2); font-size: 10.5px; letter-spacing: .28em; text-transform: uppercase; font-weight: bold; }
+  .card h3 { font-size: 19px; margin: 9px 0; }
+  .card p { color: var(--muted); font-size: 13.5px; line-height: 1.85; }
+
+  /* ===== カーソル＆編集ギミック ===== */
+  #cursor {
+    position: fixed; left: 0; top: 0; z-index: 200; pointer-events: none;
+    width: 24px; height: 24px; will-change: transform;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.4));
+  }
+  #selbox {
+    position: fixed; z-index: 150; pointer-events: none; display: none;
+    border: 1.5px solid var(--sel);
+  }
+  #selbox .handle {
+    position: absolute; width: 9px; height: 9px; background: #fff;
+    border: 1.5px solid var(--sel); margin: -5.5px 0 0 -5.5px;
+  }
+  #selbox .rot {
+    position: absolute; left: 50%; top: -30px; width: 9px; height: 9px; margin-left: -5.5px;
+    background: #fff; border: 1.5px solid var(--sel); border-radius: 50%;
+  }
+  #selbox .rot::after {
+    content: ""; position: absolute; left: 50%; top: 9px; width: 1.5px; height: 20px;
+    background: var(--sel); margin-left: -.75px;
+  }
+  #selbox .size-tag {
+    position: absolute; left: 50%; bottom: -27px; transform: translateX(-50%);
+    background: var(--sel); color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 3px;
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  #rubber {
+    position: fixed; z-index: 149; pointer-events: none; display: none;
+    border: 1.5px solid var(--sel); background: rgba(77,159,255,.07);
+  }
+  .guide { position: fixed; z-index: 148; pointer-events: none; display: none; background: var(--guide); }
+  #guide-v { top: 0; bottom: 0; width: 1px; }
+  #guide-h { left: 0; right: 0; height: 1px; }
+  .anchor {
+    position: fixed; z-index: 151; width: 8px; height: 8px; margin: -4px 0 0 -4px;
+    background: #fff; border: 1.5px solid var(--sel); pointer-events: none;
+  }
+  .click-ripple {
+    position: fixed; z-index: 199; width: 14px; height: 14px; margin: -7px 0 0 -7px;
+    border: 2px solid var(--sel); border-radius: 50%; pointer-events: none;
+    animation: ripple .45s ease-out forwards;
+  }
+  @keyframes ripple { to { transform: scale(2.6); opacity: 0; } }
+
+  #skip-btn {
+    position: fixed; right: 16px; bottom: 16px; z-index: 180;
+    background: rgba(28,36,48,.85); color: #fff; border: none; border-radius: 999px;
+    padding: 8px 16px; font-size: 12px; cursor: pointer; opacity: 0;
+    transition: opacity .4s; pointer-events: none;
+  }
+  #skip-btn.show { opacity: 1; pointer-events: auto; }
+</style>
+</head>
+<body>
+<main>
+  <section id="hero">
+    <div class="deco-circle" data-build="ellipse"></div>
+    <div class="sec-label" data-build="text">Portfolio</div>
+    <h1 data-build="type" data-text="もうどく"></h1>
+    <svg class="underline-svg" data-build="path" viewBox="0 0 420 26" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="ugrad" x1="0" x2="1">
+          <stop offset="0" stop-color="#00b4db"/><stop offset="1" stop-color="#8e2de2"/>
+        </linearGradient>
+      </defs>
+      <path d="M4 18 C 90 4, 180 26, 260 12 S 390 8, 416 14"/>
+    </svg>
+    <p class="hero-sub" data-build="text">
+      ゲームとカメラと音楽と、ちょっとした自動化。<br>
+      スクロールすると、このページがその場で組み上がっていきます。
+    </p>
+    <div class="hero-img" data-build="image">
+      <div class="cap">HERO IMAGE — ここに写真を入れてください</div>
+    </div>
+    <div class="scroll-hint" data-build="text">▼ SCROLL</div>
+  </section>
+
+  <section id="about">
+    <div class="sec-label" data-build="text">01 / About</div>
+    <h2 data-build="type" data-text="自己紹介"></h2>
+    <p class="lead" data-build="text">
+      もうどく。Minecraftサーバーの管理やMOD開発、Discordボット運用、写真撮影、
+      動画編集、ステッピングモーターで曲を演奏する工作まで、気になったものは
+      とりあえず作ってみるタイプです。（この文章は仮です。自由に書き換えてください）
+    </p>
+    <div class="nums">
+      <div class="num" data-build="rect"><div class="big" data-count="58">0</div><div class="cap">作ったツール</div></div>
+      <div class="num" data-build="rect"><div class="big" data-count="61">0</div><div class="cap">サーバー参加者</div></div>
+      <div class="num" data-build="rect"><div class="big" data-count="229">0</div><div class="cap">動画の字幕数</div></div>
+      <div class="num" data-build="rect"><div class="big" data-count="24">0</div><div class="cap">時間稼働チェック</div></div>
+    </div>
+  </section>
+
+  <section id="skills">
+    <div class="sec-label" data-build="text">02 / Skills</div>
+    <h2 data-build="type" data-text="できること"></h2>
+    <div style="margin-top:30px">
+      <div class="skill" data-build="bar">
+        <div class="row"><span>Minecraft サーバー管理・プラグイン設定</span><span class="pct" data-pct="85">0%</span></div>
+        <div class="track"><div class="fill" data-w="85"></div></div>
+      </div>
+      <div class="skill" data-build="bar">
+        <div class="row"><span>MOD開発（Fabric）</span><span class="pct" data-pct="70">0%</span></div>
+        <div class="track"><div class="fill" data-w="70"></div></div>
+      </div>
+      <div class="skill" data-build="bar">
+        <div class="row"><span>写真（EOS 90D / Insta360 X5）</span><span class="pct" data-pct="80">0%</span></div>
+        <div class="track"><div class="fill" data-w="80"></div></div>
+      </div>
+      <div class="skill" data-build="bar">
+        <div class="row"><span>動画編集・字幕</span><span class="pct" data-pct="75">0%</span></div>
+        <div class="track"><div class="fill" data-w="75"></div></div>
+      </div>
+      <div class="skill" data-build="bar">
+        <div class="row"><span>音楽制作・電子工作</span><span class="pct" data-pct="65">0%</span></div>
+        <div class="track"><div class="fill" data-w="65"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="works">
+    <div class="sec-label" data-build="text">03 / Works</div>
+    <h2 data-build="type" data-text="作ったもの"></h2>
+    <div class="cards">
+      <div class="card" data-build="rect">
+        <div class="tag">Minecraft MOD</div><h3>LookLock</h3>
+        <p>キーを押している間、最も近いエンティティに視点を向けるFabricクライアントMOD。フィルタ機能付き。</p>
+      </div>
+      <div class="card" data-build="rect">
+        <div class="tag">Server</div><h3>terralith鯖 運用</h3>
+        <p>Paperサーバーの管理、インベントリ問題の調査、毎時ヘルスチェックの自動化など。</p>
+      </div>
+      <div class="card" data-build="rect">
+        <div class="tag">Bot / Automation</div><h3>Discordボット＆中継</h3>
+        <p>Render上に常駐するDiscordボットと、朝のブリーフィングや価格監視などの自動化。</p>
+      </div>
+      <div class="card" data-build="rect">
+        <div class="tag">Video</div><h3>ひと筆ハンマー 編集</h3>
+        <p>26分の録画を15分に編集。ゲーム実況者風の字幕を229箇所に配置。</p>
+      </div>
+      <div class="card" data-build="rect">
+        <div class="tag">Hardware / Music</div><h3>ステッピングモーター演奏</h3>
+        <p>モーターの回転音そのものでメロディを演奏する工作。Arduino + A4988。</p>
+      </div>
+      <div class="card" data-build="rect">
+        <div class="tag">Tools</div><h3>小さなツール群</h3>
+        <p>計算機や変換ツールなど、日常のちょっとした不便を解消するWebツールを多数制作。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact">
+    <div class="sec-label" data-build="text">04 / Contact</div>
+    <h2 data-build="type" data-text="連絡先"></h2>
+    <p class="lead" data-build="text">
+      Discordサーバー「さいころぱわあ」などで活動中。<br>
+      （ここにGitHubやSNSのリンクを入れてください）
+    </p>
+  </section>
+
+  <footer data-build="text">© 2026 もうどく — Portfolio</footer>
+</main>
+
+<button id="skip-btn">アニメーションをスキップ</button>
+<div id="cursor"></div>
+<div id="rubber"></div>
+<div class="guide" id="guide-v"></div>
+<div class="guide" id="guide-h"></div>
+<div id="selbox">
+  <div class="rot"></div>
+  <div class="handle" style="left:0;top:0"></div>
+  <div class="handle" style="left:50%;top:0"></div>
+  <div class="handle" style="left:100%;top:0"></div>
+  <div class="handle" style="left:0;top:50%"></div>
+  <div class="handle" style="left:100%;top:50%"></div>
+  <div class="handle" style="left:0;top:100%"></div>
+  <div class="handle" style="left:50%;top:100%"></div>
+  <div class="handle" style="left:100%;top:100%"></div>
+  <div class="size-tag" id="sel-size"></div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let instant = reduced;
+
+/* ---------- カーソル（最初はこれだけ） ---------- */
+const CURSORS = {
+  select: '<svg viewBox="0 0 24 24"><path d="M5 2 L19 12 L12 13.5 L15 21 L11.5 22.5 L8.5 14.5 L4 19 Z" fill="#111" stroke="#fff" stroke-width="1.6"/></svg>',
+  cross:  '<svg viewBox="0 0 24 24"><path d="M12 2 V22 M2 12 H22" stroke="#111" stroke-width="2.4"/><path d="M12 2 V22 M2 12 H22" stroke="#fff" stroke-width="1"/></svg>',
+  ibeam:  '<svg viewBox="0 0 24 24"><path d="M8 3 H16 M12 3 V21 M8 21 H16" stroke="#111" stroke-width="2.6" fill="none"/><path d="M8 3 H16 M12 3 V21 M8 21 H16" stroke="#fff" stroke-width="1.2" fill="none"/></svg>',
+  pen:    '<svg viewBox="0 0 24 24"><path d="M4 20 L6 14 L16 4 L20 8 L10 18 Z" fill="#111" stroke="#fff" stroke-width="1.4"/><circle cx="5" cy="19" r="1.6" fill="#fff"/></svg>'
+};
+const cursorEl = $("#cursor");
+let cx = innerWidth / 2, cy = innerHeight / 2;
+let cursorKind = "";
+function setCursor(kind) {
+  if (cursorKind === kind) return;
+  cursorKind = kind;
+  cursorEl.innerHTML = CURSORS[kind];
+}
+setCursor("select");
+function drawCursor() {
+  cursorEl.style.transform = `translate(${cx - 4}px, ${cy - 2}px)`;
+}
+drawCursor();
+
+/* ---------- アニメーション基盤 ---------- */
+const wait = ms => new Promise(r => setTimeout(r, instant ? 0 : ms));
+const easeIO = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+
+function tween(dur, fn) {
+  if (instant || dur <= 0) { fn(1); return Promise.resolve(); }
+  return new Promise(res => {
+    const t0 = performance.now();
+    (function frame(t) {
+      const p = Math.min(1, (t - t0) / dur);
+      fn(p);
+      if (p < 1) requestAnimationFrame(frame); else res();
+    })(t0);
+  });
+}
+/* 忙しなく動く移動：少し行き過ぎて戻る＋微振動 */
+async function moveTo(x, y, dur) {
+  const sx = cx, sy = cy;
+  const dist = Math.hypot(x - sx, y - sy);
+  if (dur === undefined) dur = Math.min(620, 170 + dist * 0.52);
+  const over = Math.min(14, dist * 0.04);
+  const ang = Math.atan2(y - sy, x - sx);
+  const ox = x + Math.cos(ang) * over, oy = y + Math.sin(ang) * over;
+  await tween(dur, p => {
+    const e = easeIO(p);
+    const settle = p > .82 ? (p - .82) / .18 : 0;
+    cx = sx + (ox - sx) * e + (x - ox) * easeOut(settle) + Math.sin(p * 40) * (1 - p) * 1.2;
+    cy = sy + (oy - sy) * e + (y - oy) * easeOut(settle) + Math.cos(p * 34) * (1 - p) * 1.2;
+    drawCursor();
+  });
+  cx = x; cy = y; drawCursor();
+}
+async function click(x, y) {
+  if (x !== undefined) await moveTo(x, y);
+  if (instant) return;
+  const r = document.createElement("div");
+  r.className = "click-ripple";
+  r.style.left = cx + "px"; r.style.top = cy + "px";
+  document.body.appendChild(r);
+  setTimeout(() => r.remove(), 500);
+  await tween(130, p => {
+    cursorEl.style.transform = `translate(${cx - 4}px, ${cy - 2}px) scale(${1 - Math.sin(p * Math.PI) * .22})`;
+  });
+  drawCursor();
+  await wait(90);
+}
+
+/* ---------- 選択ボックス ---------- */
+const selbox = $("#selbox");
+let selTarget = null;
+function showSel(el) {
+  selTarget = el;
+  const r = el.getBoundingClientRect();
+  selbox.style.display = "block";
+  selbox.style.left = r.left + "px"; selbox.style.top = r.top + "px";
+  selbox.style.width = r.width + "px"; selbox.style.height = r.height + "px";
+  $("#sel-size").textContent = `${Math.round(r.width)} × ${Math.round(r.height)}`;
+}
+function hideSel() { selbox.style.display = "none"; selTarget = null; }
+addEventListener("scroll", () => { if (selTarget) showSel(selTarget); }, { passive: true });
+
+/* ---------- 要素を「作る」 ---------- */
+const rubber = $("#rubber"), guideV = $("#guide-v"), guideH = $("#guide-h");
+
+async function dragCreate(el) {
+  setCursor("cross");
+  const r = el.getBoundingClientRect();
+  await moveTo(r.left, r.top);
+  await wait(110);
+  rubber.style.display = "block";
+  guideV.style.display = "block"; guideH.style.display = "block";
+  guideV.style.left = r.left + "px"; guideH.style.top = r.top + "px";
+  const sx = cx, sy = cy;
+  await tween(430, p => {
+    const e = easeIO(p);
+    cx = sx + (r.right - sx) * e;
+    cy = sy + (r.bottom - sy) * e;
+    drawCursor();
+    rubber.style.left = Math.min(sx, cx) + "px";
+    rubber.style.top = Math.min(sy, cy) + "px";
+    rubber.style.width = Math.abs(cx - sx) + "px";
+    rubber.style.height = Math.abs(cy - sy) + "px";
+  });
+  rubber.style.display = "none";
+  guideV.style.display = "none"; guideH.style.display = "none";
+  el.classList.add("built");
+  setCursor("select");
+  showSel(el);
+  await wait(420);
+}
+
+async function typeCreate(el) {
+  setCursor("ibeam");
+  const r = el.getBoundingClientRect();
+  el.classList.add("built");
+  el.textContent = "";
+  el.classList.add("caret-blink");
+  await click(r.left + 6, r.top + r.height / 2);
+  const text = el.dataset.text || "";
+  const isH1 = el.tagName === "H1";
+  for (let i = 1; i <= text.length; i++) {
+    el.innerHTML = isH1 ? `<span class="grad">${text.slice(0, i)}</span>` : text.slice(0, i);
+    if (!instant) await wait(95 + Math.random() * 110);
+  }
+  await wait(260);
+  el.classList.remove("caret-blink");
+  setCursor("select");
+  showSel(el);
+  await wait(420);
+}
+
+async function textCreate(el) {
+  setCursor("ibeam");
+  const r = el.getBoundingClientRect();
+  await click(r.left + 6, r.top + Math.min(14, r.height / 2));
+  el.classList.add("built");
+  setCursor("select");
+  showSel(el);
+  await wait(380);
+}
+
+/* ペンツールで下線パスを描く */
+async function pathCreate(el) {
+  setCursor("pen");
+  el.classList.add("built");
+  const path = el.querySelector("path");
+  const r = el.getBoundingClientRect();
+  const pts = [[0.01, 0.69], [0.3, 0.35], [0.62, 0.46], [0.99, 0.54]];
+  const anchors = [];
+  for (const [fx, fy] of pts) {
+    const x = r.left + r.width * fx, y = r.top + r.height * fy;
+    await click(x, y);
+    if (!instant) {
+      const a = document.createElement("div");
+      a.className = "anchor";
+      a.style.left = x + "px"; a.style.top = y + "px";
+      document.body.appendChild(a);
+      anchors.push(a);
+    }
+  }
+  await tween(700, p => {
+    path.style.strokeDashoffset = 600 * (1 - easeIO(p));
+  });
+  anchors.forEach(a => a.remove());
+  setCursor("select");
+  showSel(el);
+  await wait(420);
+}
+
+async function barCreate(el) {
+  await dragCreate(el);
+  const fill = el.querySelector(".fill"), pct = el.querySelector(".pct");
+  const target = +fill.dataset.w;
+  await tween(850, p => {
+    fill.style.width = (target * easeOut(p)) + "%";
+    pct.textContent = Math.round(target * easeOut(p)) + "%";
+  });
+}
+
+function countUp(el) {
+  const target = +el.dataset.count;
+  tween(1000, p => el.textContent = Math.round(target * easeOut(p)));
+}
+
+async function buildElement(el) {
+  if (el.classList.contains("built")) return;
+  const kind = el.dataset.build;
+  if (kind === "type") await typeCreate(el);
+  else if (kind === "text") await textCreate(el);
+  else if (kind === "path") await pathCreate(el);
+  else if (kind === "bar") await barCreate(el);
+  else await dragCreate(el); /* rect / image / ellipse */
+  el.querySelectorAll("[data-count]").forEach(countUp);
+  /* 選択解除：余白をクリック */
+  const r = el.getBoundingClientRect();
+  await click(Math.min(innerWidth - 30, r.right + 46), Math.max(50, r.top - 26));
+  hideSel();
+  await wait(120);
+}
+
+function buildInstant(el) {
+  if (el.classList.contains("built")) return;
+  el.classList.add("built");
+  if (el.dataset.build === "type") {
+    const t = el.dataset.text || "";
+    el.innerHTML = el.tagName === "H1" ? `<span class="grad">${t}</span>` : t;
+  }
+  if (el.dataset.build === "path") {
+    el.querySelector("path").style.strokeDashoffset = 0;
+  }
+  const fill = el.querySelector(".fill"), pct = el.querySelector(".pct");
+  if (fill) { fill.style.width = fill.dataset.w + "%"; pct.textContent = fill.dataset.w + "%"; }
+  el.querySelectorAll("[data-count]").forEach(n => n.textContent = n.dataset.count);
+}
+
+/* ---------- セクション単位のキュー ---------- */
+let busy = false;
+const queue = [];
+function enqueue(root) { queue.push(root); pump(); }
+async function pump() {
+  if (busy) return;
+  busy = true;
+  while (queue.length) {
+    const root = queue.shift();
+    const els = root.matches && root.matches("[data-build]")
+      ? [root] : [...root.querySelectorAll("[data-build]")];
+    for (const el of els) {
+      if (instant) { buildInstant(el); continue; }
+      const r = el.getBoundingClientRect();
+      if (r.bottom < 30) { buildInstant(el); continue; } /* 通り過ぎた分は即時 */
+      await buildElement(el);
+    }
+  }
+  busy = false;
+  hideSel();
+}
+
+const io = new IntersectionObserver(entries => {
+  for (const e of entries) {
+    if (e.isIntersecting) { enqueue(e.target); io.unobserve(e.target); }
+  }
+}, { threshold: 0.1 });
+$$("section").forEach(s => io.observe(s));
+const foot = $("footer[data-build]");
+new IntersectionObserver((es, o) => {
+  if (es[0].isIntersecting) { enqueue(foot); o.disconnect(); }
+}, { threshold: 0.4 }).observe(foot);
+
+/* ---------- 待機中の「忙しない」動き ---------- */
+setInterval(async () => {
+  if (busy || instant || document.hidden) return;
+  busy = true;
+  const x = 60 + Math.random() * (innerWidth - 120);
+  const y = 70 + Math.random() * (innerHeight - 160);
+  setCursor(Math.random() < .3 ? "pen" : "select");
+  await moveTo(x, y);
+  if (Math.random() < .45) await click();
+  /* たまに既存要素を選択して眺める */
+  const built = $$("[data-build].built");
+  if (built.length && Math.random() < .55) {
+    const el = built[Math.floor(Math.random() * built.length)];
+    const r = el.getBoundingClientRect();
+    if (r.top > 50 && r.bottom < innerHeight - 40 && r.width > 40) {
+      setCursor("select");
+      await click(r.left + r.width / 2, r.top + r.height / 2);
+      showSel(el);
+      await wait(650);
+      await click(Math.min(innerWidth - 30, r.right + 50), Math.max(50, r.top - 24));
+      hideSel();
+    }
+  }
+  setCursor("select");
+  busy = false;
+  if (queue.length) pump();
+}, 3400);
+
+/* ---------- スキップ ---------- */
+const skipBtn = $("#skip-btn");
+setTimeout(() => skipBtn.classList.add("show"), 2500);
+skipBtn.addEventListener("click", () => {
+  instant = true;
+  $$("[data-build]").forEach(buildInstant);
+  hideSel();
+  skipBtn.textContent = "表示済み";
+});
+
+if (instant) $$("[data-build]").forEach(buildInstant);
+</script>
+</body>
+</html>
